@@ -1,1 +1,1072 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SushiToGo KV — Karlovy Vary</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Noto+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f0e8;
+    --red: #c8303a;
+    --gold: #d4a853;
+    --ink: #1a1a2e;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Noto Sans', sans-serif;
+    background: var(--black);
+    color: var(--white);
+    overflow-x: hidden;
+    cursor: none;
+  }
 
+  /* CURSOR */
+  .cursor { position: fixed; width: 12px; height: 12px; background: var(--red); border-radius: 50%; pointer-events: none; z-index: 9999; transition: transform .15s ease; mix-blend-mode: difference; }
+  .cursor-ring { position: fixed; width: 36px; height: 36px; border: 1px solid var(--gold); border-radius: 50%; pointer-events: none; z-index: 9998; transition: transform .35s ease, width .3s, height .3s; }
+
+  /* LOADER */
+  #loader {
+    position: fixed; inset: 0; background: var(--black); z-index: 9000;
+    display: flex; align-items: center; justify-content: center; flex-direction: column;
+    transition: opacity .8s ease, transform .8s ease;
+  }
+  #loader.hide { opacity: 0; pointer-events: none; transform: scale(1.05); }
+  .loader-kanji {
+    font-size: clamp(60px, 15vw, 120px);
+    line-height: 1;
+    color: var(--red);
+    animation: kanji-in 2s ease forwards;
+  }
+  .loader-bar {
+    width: 200px; height: 1px; background: rgba(255,255,255,.1);
+    margin-top: 32px; position: relative; overflow: hidden;
+  }
+  .loader-bar::after {
+    content: ''; position: absolute; left: -100%; top: 0;
+    width: 100%; height: 100%; background: var(--gold);
+    animation: bar-fill 2.2s ease forwards;
+  }
+  @keyframes kanji-in { 0%{opacity:0;transform:translateY(20px) scale(.9)} 100%{opacity:1;transform:translateY(0) scale(1)} }
+  @keyframes bar-fill { 0%{left:-100%} 100%{left:0} }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px clamp(20px, 5vw, 60px);
+    transition: background .4s, backdrop-filter .4s;
+  }
+  nav.scrolled { background: rgba(10,10,10,.9); backdrop-filter: blur(12px); }
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(18px, 3vw, 24px);
+    font-weight: 900;
+    letter-spacing: .1em;
+    color: var(--white);
+    text-decoration: none;
+  }
+  .nav-logo span { color: var(--red); }
+  .nav-links { display: flex; gap: clamp(16px, 3vw, 40px); align-items: center; }
+  .nav-links a {
+    color: rgba(245,240,232,.6);
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    transition: color .3s;
+  }
+  .nav-links a:hover { color: var(--gold); }
+  .lang-switcher {
+    display: flex; gap: 8px;
+  }
+  .lang-btn {
+    background: none; border: 1px solid rgba(245,240,232,.2);
+    color: rgba(245,240,232,.5); font-size: 11px;
+    letter-spacing: .1em; text-transform: uppercase;
+    padding: 5px 10px; cursor: pointer;
+    transition: all .3s; font-family: 'Noto Sans', sans-serif;
+  }
+  .lang-btn:hover, .lang-btn.active { border-color: var(--gold); color: var(--gold); }
+  .nav-menu-btn { display: none; background: none; border: none; cursor: none; flex-direction: column; gap: 5px; padding: 5px; }
+  .nav-menu-btn span { display: block; width: 26px; height: 1px; background: var(--white); transition: all .3s; }
+
+  /* HERO */
+  #hero {
+    height: 100vh; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 80% at 60% 50%, rgba(200,48,58,.08) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 60% at 20% 80%, rgba(212,168,83,.05) 0%, transparent 50%),
+                var(--black);
+  }
+  .hero-lines {
+    position: absolute; inset: 0; overflow: hidden;
+  }
+  .hero-lines::before {
+    content: '寿司'; position: absolute; right: -2%;
+    top: 50%; transform: translateY(-50%);
+    font-size: clamp(180px, 30vw, 380px);
+    font-family: serif; font-weight: 900;
+    color: rgba(200,48,58,.04);
+    line-height: 1; white-space: nowrap;
+    animation: float 8s ease-in-out infinite;
+  }
+  @keyframes float { 0%,100%{transform:translateY(-50%) translateX(0)} 50%{transform:translateY(-50%) translateX(-20px)} }
+  .hero-stripe {
+    position: absolute; left: 0; top: 50%; width: 4px; height: 60px;
+    background: var(--red); transform: translateY(-50%);
+    animation: stripe-in 1.2s cubic-bezier(.76,0,.24,1) 2.5s both;
+  }
+  @keyframes stripe-in { from{width:0;opacity:0} to{width:4px;opacity:1} }
+  .hero-content {
+    position: relative; z-index: 2;
+    padding: 0 clamp(20px, 5vw, 80px);
+    max-width: 900px;
+  }
+  .hero-sub {
+    font-size: clamp(11px, 1.5vw, 13px);
+    letter-spacing: .3em; text-transform: uppercase;
+    color: var(--gold);
+    opacity: 0; transform: translateY(15px);
+    animation: fade-up .8s ease 2.8s forwards;
+  }
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(52px, 10vw, 120px);
+    font-weight: 900;
+    line-height: .95;
+    margin: 16px 0;
+    opacity: 0; transform: translateY(20px);
+    animation: fade-up .9s ease 3s forwards;
+  }
+  .hero-title .line2 { color: var(--red); font-style: italic; }
+  .hero-desc {
+    font-size: clamp(14px, 1.8vw, 17px);
+    font-weight: 300;
+    color: rgba(245,240,232,.6);
+    max-width: 480px;
+    line-height: 1.8;
+    margin-bottom: 40px;
+    opacity: 0; transform: translateY(15px);
+    animation: fade-up .8s ease 3.2s forwards;
+  }
+  .hero-cta {
+    display: inline-flex; align-items: center; gap: 12px;
+    opacity: 0; animation: fade-up .8s ease 3.4s forwards;
+  }
+  .btn-primary {
+    background: var(--red); color: var(--white);
+    border: none; padding: clamp(12px,2vw,16px) clamp(24px,4vw,40px);
+    font-size: clamp(12px, 1.3vw, 14px);
+    letter-spacing: .15em; text-transform: uppercase;
+    text-decoration: none; font-family: 'Noto Sans', sans-serif;
+    cursor: none; position: relative; overflow: hidden;
+    transition: transform .3s;
+  }
+  .btn-primary::after {
+    content: ''; position: absolute; inset: 0;
+    background: rgba(255,255,255,.15); transform: translateX(-110%) skewX(-15deg);
+    transition: transform .4s ease;
+  }
+  .btn-primary:hover::after { transform: translateX(110%) skewX(-15deg); }
+  .btn-primary:hover { transform: translateY(-2px); }
+  .btn-secondary {
+    background: none; color: rgba(245,240,232,.5);
+    font-size: 13px; letter-spacing: .1em; text-transform: uppercase;
+    text-decoration: none; padding: 8px 0;
+    border-bottom: 1px solid rgba(245,240,232,.2);
+    transition: color .3s, border-color .3s;
+  }
+  .btn-secondary:hover { color: var(--gold); border-color: var(--gold); }
+  .hero-scroll {
+    position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    color: rgba(245,240,232,.3); font-size: 10px; letter-spacing: .2em; text-transform: uppercase;
+    opacity: 0; animation: fade-up .8s ease 3.8s forwards;
+  }
+  .hero-scroll::after {
+    content: ''; width: 1px; height: 40px;
+    background: linear-gradient(to bottom, rgba(245,240,232,.3), transparent);
+    animation: scroll-pulse 2s ease infinite;
+  }
+  @keyframes scroll-pulse { 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(1.3)} }
+  @keyframes fade-up { to{opacity:1;transform:translateY(0)} }
+
+  /* SECTIONS COMMON */
+  section { padding: clamp(60px, 10vw, 120px) clamp(20px, 5vw, 60px); }
+  .section-label {
+    font-size: 11px; letter-spacing: .3em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 16px;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(36px, 6vw, 72px);
+    font-weight: 700; line-height: 1.05;
+    margin-bottom: clamp(40px, 6vw, 70px);
+  }
+  .reveal { opacity: 0; transform: translateY(30px); transition: opacity .8s ease, transform .8s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ABOUT / INTRO */
+  #about { position: relative; overflow: hidden; }
+  #about::before {
+    content: ''; position: absolute; top: 0; right: 0;
+    width: 45%; height: 100%;
+    background: rgba(200,48,58,.03);
+    clip-path: polygon(15% 0, 100% 0, 100% 100%, 0 100%);
+  }
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(40px, 6vw, 80px);
+    align-items: center;
+    max-width: 1200px; margin: 0 auto;
+  }
+  .about-text p {
+    font-size: clamp(15px, 1.6vw, 17px);
+    font-weight: 300;
+    color: rgba(245,240,232,.7);
+    line-height: 1.9;
+    margin-bottom: 20px;
+  }
+  .about-stats {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+  }
+  .stat-card {
+    border: 1px solid rgba(245,240,232,.08);
+    padding: clamp(20px, 3vw, 32px);
+    position: relative; overflow: hidden;
+    transition: border-color .3s;
+  }
+  .stat-card::before {
+    content: ''; position: absolute; bottom: 0; left: 0;
+    width: 100%; height: 2px; background: var(--red);
+    transform: scaleX(0); transform-origin: left;
+    transition: transform .4s ease;
+  }
+  .stat-card:hover { border-color: rgba(200,48,58,.3); }
+  .stat-card:hover::before { transform: scaleX(1); }
+  .stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(36px, 5vw, 56px);
+    font-weight: 700; color: var(--red);
+    line-height: 1;
+  }
+  .stat-label { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: rgba(245,240,232,.4); margin-top: 8px; }
+
+  /* ADVANTAGES */
+  #advantages { background: rgba(255,255,255,.015); }
+  .advantages-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: clamp(20px, 3vw, 32px);
+    max-width: 1200px; margin: 0 auto;
+  }
+  .adv-card {
+    border: 1px solid rgba(245,240,232,.07);
+    padding: clamp(24px, 3vw, 40px);
+    position: relative; overflow: hidden;
+    transition: transform .3s, border-color .3s;
+  }
+  .adv-card::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(200,48,58,.04) 0%, transparent 60%);
+    opacity: 0; transition: opacity .3s;
+  }
+  .adv-card:hover { transform: translateY(-4px); border-color: rgba(200,48,58,.2); }
+  .adv-card:hover::after { opacity: 1; }
+  .adv-icon { font-size: 32px; margin-bottom: 20px; display: block; }
+  .adv-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(18px, 2.2vw, 22px);
+    font-weight: 700; margin-bottom: 12px;
+  }
+  .adv-text { font-size: 14px; color: rgba(245,240,232,.55); line-height: 1.8; font-weight: 300; }
+
+  /* SERVICES */
+  #services { position: relative; }
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: clamp(20px, 3vw, 32px);
+    max-width: 1200px; margin: 0 auto;
+  }
+  .service-card {
+    position: relative; padding: clamp(28px, 4vw, 48px);
+    border: 1px solid rgba(245,240,232,.08);
+    overflow: hidden; cursor: none;
+    transition: border-color .3s;
+  }
+  .service-card:hover { border-color: var(--gold); }
+  .service-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 64px; font-weight: 900;
+    color: rgba(200,48,58,.12);
+    position: absolute; top: 16px; right: 24px;
+    line-height: 1;
+    transition: color .3s;
+  }
+  .service-card:hover .service-num { color: rgba(200,48,58,.2); }
+  .service-title { font-family: 'Playfair Display', serif; font-size: clamp(20px, 2.5vw, 26px); font-weight: 700; margin-bottom: 14px; }
+  .service-text { font-size: 14px; color: rgba(245,240,232,.55); line-height: 1.8; font-weight: 300; }
+
+  /* MENU */
+  #menu { background: rgba(255,255,255,.015); }
+  .menu-tabs {
+    display: flex; gap: 0; margin-bottom: clamp(32px, 5vw, 56px);
+    border-bottom: 1px solid rgba(245,240,232,.1);
+    overflow-x: auto; scrollbar-width: none;
+    max-width: 1200px;
+  }
+  .menu-tabs::-webkit-scrollbar { display: none; }
+  .menu-tab {
+    background: none; border: none; border-bottom: 2px solid transparent;
+    color: rgba(245,240,232,.4); font-size: 12px; letter-spacing: .15em;
+    text-transform: uppercase; padding: 12px 24px; cursor: none;
+    white-space: nowrap; transition: color .3s, border-color .3s;
+    font-family: 'Noto Sans', sans-serif;
+    margin-bottom: -1px;
+  }
+  .menu-tab:hover { color: var(--white); }
+  .menu-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+  .menu-category { display: none; max-width: 1200px; }
+  .menu-category.active { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+  .menu-item {
+    border: 1px solid rgba(245,240,232,.07);
+    padding: clamp(16px, 2.5vw, 24px);
+    display: flex; justify-content: space-between; align-items: flex-start;
+    transition: border-color .3s, background .3s;
+  }
+  .menu-item:hover { border-color: rgba(212,168,83,.25); background: rgba(212,168,83,.03); }
+  .menu-item-info { flex: 1; }
+  .menu-item-name { font-size: clamp(14px, 1.6vw, 16px); font-weight: 500; margin-bottom: 6px; }
+  .menu-item-desc { font-size: 12px; color: rgba(245,240,232,.4); line-height: 1.6; font-weight: 300; }
+  .menu-item-tag { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); margin-top: 8px; display: block; }
+  .menu-item-price { font-family: 'Playfair Display', serif; font-size: clamp(16px, 2vw, 20px); color: var(--red); font-weight: 700; white-space: nowrap; margin-left: 16px; padding-top: 2px; }
+
+  /* INFO BAR */
+  #info {
+    background: var(--red);
+    padding: clamp(32px, 5vw, 60px) clamp(20px, 5vw, 60px);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: clamp(24px, 4vw, 40px);
+    max-width: none;
+  }
+  .info-item { }
+  .info-label { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; opacity: .6; margin-bottom: 8px; }
+  .info-value { font-family: 'Playfair Display', serif; font-size: clamp(16px, 2vw, 20px); font-weight: 700; }
+  .info-value a { color: inherit; text-decoration: none; }
+
+  /* MAP */
+  #location { padding: 0; position: relative; }
+  .location-header {
+    padding: clamp(40px, 6vw, 80px) clamp(20px, 5vw, 60px);
+    max-width: 700px;
+  }
+  #map-container {
+    width: 100%; height: clamp(320px, 50vw, 560px);
+    filter: grayscale(30%) contrast(1.1);
+    border-top: 1px solid rgba(245,240,232,.08);
+  }
+  #map-container iframe { width: 100%; height: 100%; border: none; display: block; }
+
+  /* FOOTER */
+  footer {
+    padding: clamp(40px, 6vw, 60px) clamp(20px, 5vw, 60px);
+    border-top: 1px solid rgba(245,240,232,.07);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 24px;
+    align-items: end;
+  }
+  .footer-logo { font-family: 'Playfair Display', serif; font-size: clamp(20px, 3vw, 28px); font-weight: 900; }
+  .footer-logo span { color: var(--red); }
+  .footer-copy { font-size: 12px; color: rgba(245,240,232,.3); margin-top: 8px; letter-spacing: .05em; }
+  .footer-social { display: flex; gap: 16px; }
+  .footer-social a { color: rgba(245,240,232,.4); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; text-decoration: none; transition: color .3s; }
+  .footer-social a:hover { color: var(--gold); }
+
+  /* MOBILE NAV */
+  .mobile-menu {
+    display: none; position: fixed; inset: 0; background: var(--black);
+    z-index: 200; flex-direction: column; align-items: center; justify-content: center; gap: 32px;
+  }
+  .mobile-menu.open { display: flex; }
+  .mobile-menu a { font-family: 'Playfair Display', serif; font-size: clamp(28px, 8vw, 48px); font-weight: 700; color: var(--white); text-decoration: none; transition: color .2s; }
+  .mobile-menu a:hover { color: var(--red); }
+  .mobile-close { position: absolute; top: 24px; right: 24px; background: none; border: none; cursor: none; color: var(--white); font-size: 28px; font-family: 'Playfair Display', serif; }
+
+  @media (max-width: 900px) {
+    .about-grid { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .nav-menu-btn { display: flex; }
+    footer { grid-template-columns: 1fr; }
+    body { cursor: auto; }
+    .cursor, .cursor-ring { display: none; }
+  }
+  @media (max-width: 600px) {
+    .about-stats { grid-template-columns: 1fr 1fr; }
+    #info { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* hide translations */
+  [data-lang] { display: none; }
+  [data-lang].active-lang { display: block; }
+  span[data-lang].active-lang { display: inline; }
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-kanji">寿司</div>
+  <div class="loader-bar"></div>
+</div>
+
+<!-- MOBILE MENU -->
+<div class="mobile-menu" id="mobileMenu">
+  <button class="mobile-close" onclick="closeMobileMenu()">✕</button>
+  <a href="#about" onclick="closeMobileMenu()" data-nav="about"></a>
+  <a href="#advantages" onclick="closeMobileMenu()" data-nav="adv"></a>
+  <a href="#services" onclick="closeMobileMenu()" data-nav="srv"></a>
+  <a href="#menu" onclick="closeMobileMenu()" data-nav="menu"></a>
+  <a href="#location" onclick="closeMobileMenu()" data-nav="loc"></a>
+</div>
+
+<!-- NAV -->
+<nav id="navbar">
+  <a href="#hero" class="nav-logo">Sushi<span>ToGo</span> KV</a>
+  <div class="nav-links">
+    <a href="#about" data-nav="about"></a>
+    <a href="#advantages" data-nav="adv"></a>
+    <a href="#services" data-nav="srv"></a>
+    <a href="#menu" data-nav="menu"></a>
+    <a href="#location" data-nav="loc"></a>
+  </div>
+  <div style="display:flex;align-items:center;gap:16px;">
+    <div class="lang-switcher">
+      <button class="lang-btn active" onclick="setLang('cs')">CS</button>
+      <button class="lang-btn" onclick="setLang('en')">EN</button>
+      <button class="lang-btn" onclick="setLang('de')">DE</button>
+      <button class="lang-btn" onclick="setLang('ru')">RU</button>
+    </div>
+    <button class="nav-menu-btn" onclick="openMobileMenu()" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-lines"></div>
+  <div class="hero-stripe"></div>
+  <div class="hero-content">
+    <div class="hero-sub" data-i18n="hero_sub"></div>
+    <h1 class="hero-title">
+      <span data-i18n="hero_title1"></span><br>
+      <span class="line2" data-i18n="hero_title2"></span>
+    </h1>
+    <p class="hero-desc" data-i18n="hero_desc"></p>
+    <div class="hero-cta">
+      <a href="#menu" class="btn-primary" data-i18n="hero_cta1"></a>
+      <a href="#location" class="btn-secondary" data-i18n="hero_cta2"></a>
+    </div>
+  </div>
+  <div class="hero-scroll" data-i18n="scroll_hint"></div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-grid">
+    <div class="about-text reveal">
+      <p class="section-label" data-i18n="about_label"></p>
+      <h2 class="section-title" data-i18n="about_title"></h2>
+      <p data-i18n="about_p1"></p>
+      <p data-i18n="about_p2"></p>
+    </div>
+    <div class="about-stats reveal">
+      <div class="stat-card">
+        <div class="stat-num">#5</div>
+        <div class="stat-label" data-i18n="stat1"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">55</div>
+        <div class="stat-label" data-i18n="stat2"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">2</div>
+        <div class="stat-label" data-i18n="stat3"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">★★★</div>
+        <div class="stat-label" data-i18n="stat4"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ADVANTAGES -->
+<section id="advantages">
+  <div style="max-width:1200px;margin:0 auto;">
+    <p class="section-label reveal" data-i18n="adv_label"></p>
+    <h2 class="section-title reveal" data-i18n="adv_title"></h2>
+    <div class="advantages-grid">
+      <div class="adv-card reveal">
+        <span class="adv-icon">🐟</span>
+        <h3 class="adv-title" data-i18n="adv1_title"></h3>
+        <p class="adv-text" data-i18n="adv1_text"></p>
+      </div>
+      <div class="adv-card reveal" style="transition-delay:.1s">
+        <span class="adv-icon">⚡</span>
+        <h3 class="adv-title" data-i18n="adv2_title"></h3>
+        <p class="adv-text" data-i18n="adv2_text"></p>
+      </div>
+      <div class="adv-card reveal" style="transition-delay:.2s">
+        <span class="adv-icon">🍱</span>
+        <h3 class="adv-title" data-i18n="adv3_title"></h3>
+        <p class="adv-text" data-i18n="adv3_text"></p>
+      </div>
+      <div class="adv-card reveal" style="transition-delay:.3s">
+        <span class="adv-icon">🛵</span>
+        <h3 class="adv-title" data-i18n="adv4_title"></h3>
+        <p class="adv-text" data-i18n="adv4_text"></p>
+      </div>
+      <div class="adv-card reveal" style="transition-delay:.4s">
+        <span class="adv-icon">💴</span>
+        <h3 class="adv-title" data-i18n="adv5_title"></h3>
+        <p class="adv-text" data-i18n="adv5_text"></p>
+      </div>
+      <div class="adv-card reveal" style="transition-delay:.5s">
+        <span class="adv-icon">🌿</span>
+        <h3 class="adv-title" data-i18n="adv6_title"></h3>
+        <p class="adv-text" data-i18n="adv6_text"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services">
+  <div style="max-width:1200px;margin:0 auto;">
+    <p class="section-label reveal" data-i18n="srv_label"></p>
+    <h2 class="section-title reveal" data-i18n="srv_title"></h2>
+    <div class="services-grid">
+      <div class="service-card reveal">
+        <span class="service-num">01</span>
+        <h3 class="service-title" data-i18n="srv1_title"></h3>
+        <p class="service-text" data-i18n="srv1_text"></p>
+      </div>
+      <div class="service-card reveal" style="transition-delay:.1s">
+        <span class="service-num">02</span>
+        <h3 class="service-title" data-i18n="srv2_title"></h3>
+        <p class="service-text" data-i18n="srv2_text"></p>
+      </div>
+      <div class="service-card reveal" style="transition-delay:.2s">
+        <span class="service-num">03</span>
+        <h3 class="service-title" data-i18n="srv3_title"></h3>
+        <p class="service-text" data-i18n="srv3_text"></p>
+      </div>
+      <div class="service-card reveal" style="transition-delay:.3s">
+        <span class="service-num">04</span>
+        <h3 class="service-title" data-i18n="srv4_title"></h3>
+        <p class="service-text" data-i18n="srv4_text"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MENU -->
+<section id="menu">
+  <div style="max-width:1200px;margin:0 auto;">
+    <p class="section-label reveal" data-i18n="menu_label"></p>
+    <h2 class="section-title reveal" data-i18n="menu_title"></h2>
+    <div class="menu-tabs reveal" id="menuTabs">
+      <button class="menu-tab active" onclick="showCategory('rolls')" data-i18n="cat_rolls"></button>
+      <button class="menu-tab" onclick="showCategory('sashimi')" data-i18n="cat_sashimi"></button>
+      <button class="menu-tab" onclick="showCategory('nigiri')" data-i18n="cat_nigiri"></button>
+      <button class="menu-tab" onclick="showCategory('sets')" data-i18n="cat_sets"></button>
+      <button class="menu-tab" onclick="showCategory('soup')" data-i18n="cat_soup"></button>
+    </div>
+    <!-- ROLLS -->
+    <div class="menu-category active" id="cat-rolls">
+      <div class="menu-item reveal"><div class="menu-item-info"><div class="menu-item-name" data-i18n="r1_name"></div><div class="menu-item-desc" data-i18n="r1_desc"></div><span class="menu-item-tag" data-i18n="tag_classic"></span></div><div class="menu-item-price">89 Kč</div></div>
+      <div class="menu-item reveal"><div class="menu-item-info"><div class="menu-item-name" data-i18n="r2_name"></div><div class="menu-item-desc" data-i18n="r2_desc"></div><span class="menu-item-tag" data-i18n="tag_spicy"></span></div><div class="menu-item-price">109 Kč</div></div>
+      <div class="menu-item reveal"><div class="menu-item-info"><div class="menu-item-name" data-i18n="r3_name"></div><div class="menu-item-desc" data-i18n="r3_desc"></div><span class="menu-item-tag" data-i18n="tag_bestseller"></span></div><div class="menu-item-price">125 Kč</div></div>
+      <div class="menu-item reveal"><div class="menu-item-info"><div class="menu-item-name" data-i18n="r4_name"></div><div class="menu-item-desc" data-i18n="r4_desc"></div><span class="menu-item-tag" data-i18n="tag_premium"></span></div><div class="menu-item-price">145 Kč</div></div>
+      <div class="menu-item reveal"><div class="menu-item-info"><div class="menu-item-name" data-i18n="r5_name"></div><div class="menu-item-desc" data-i18n="r5_desc"></div><span class="menu-item-tag" data-i18n="tag_veg"></span></div><div class="menu-item-price">79 Kč</div></div>
+      <div class="menu-item reveal"><div class="menu-item-info"><div class="menu-item-name" data-i18n="r6_name"></div><div class="menu-item-desc" data-i18n="r6_desc"></div><span class="menu-item-tag" data-i18n="tag_classic"></span></div><div class="menu-item-price">99 Kč</div></div>
+    </div>
+    <!-- SASHIMI -->
+    <div class="menu-category" id="cat-sashimi">
+      <div class="menu-item reveal"><div class="menu-item-info"><div class="menu-item-name" data-i18n="s1_name"></div><div class="menu-item-desc" data-i18n="s1_desc"></div><span class="menu-item-tag" data-i18n="tag_premium"></span></div><div class="menu-item-price">185 Kč</div></div>
+      <div class="menu-item reveal"><div class="menu-item-info"><div class="menu-item-name" data-i18n="s2_name"></div><div class="menu-item-desc" data-i18n="s2_desc"></div><span class="menu-item-tag" data-i18n="tag_classic"></span></div><div class="menu-item-price">165 Kč</div></div>
+      <div class="menu-item reveal"><div class="menu-item-info"><div class="menu-item-name" data-i18n="s3_name"></div><div class="menu-item-desc" data-i18n="s3_desc"></div><span class="menu-item-tag" data-i18n="tag_premium"></span></div><div class="menu-item-price">195 Kč</div></div>
+    </div>
+    <!-- NIGIRI -->
+    <div class="menu-category" id="cat-nigiri">
+      <div class="menu-item reveal"><div class="menu-item-info"><div class="menu-item-name" data-i18n="n1_name"></div><div class="menu-item-desc" data-i18n="n1_desc"></div><span class="menu-item-tag" data-i18n="tag_classic"></span></div><div class="menu-item-price">75 Kč</div></div>
+      <div class="menu-item reveal"><div class="menu-item-info"><div class="menu-item-name" data-i18n="n2_name"></div><div class="menu-item-desc" data-i18n="n2_desc"></div><span class="menu-item-tag" data-i18n="tag_classic"></span></div><div class="menu-item-price">85 Kč</div></div>
+      <div class="menu-item reveal"><div class="menu-item-info"><div class="menu-item-name" data-i18n="n3_name"></div><div class="menu-item-desc" data-i18n="n3_desc"></div><span class="menu-item-tag" data-i18n="tag_premium"></span></div><div class="menu-item-price">95 Kč</div></div>
+    </div>
+    <!-- SETS -->
+    <div class="menu-category" id="cat-sets">
+      <div class="menu-item reveal"><div class="menu-item-info"><div class="menu-item-name" data-i18n="st1_name"></div><div class="menu-item-desc" data-i18n="st1_desc"></div><span class="menu-item-tag" data-i18n="tag_bestseller"></span></div><div class="menu-item-price">249 Kč</div></div>
+      <div class="menu-item reveal"><div class="menu-item-info"><div class="menu-item-name" data-i18n="st2_name"></div><div class="menu-item-desc" data-i18n="st2_desc"></div><span class="menu-item-tag" data-i18n="tag_premium"></span></div><div class="menu-item-price">399 Kč</div></div>
+      <div class="menu-item reveal"><div class="menu-item-info"><div class="menu-item-name" data-i18n="st3_name"></div><div class="menu-item-desc" data-i18n="st3_desc"></div><span class="menu-item-tag" data-i18n="tag_classic"></span></div><div class="menu-item-price">199 Kč</div></div>
+    </div>
+    <!-- SOUP -->
+    <div class="menu-category" id="cat-soup">
+      <div class="menu-item reveal"><div class="menu-item-info"><div class="menu-item-name" data-i18n="sp1_name"></div><div class="menu-item-desc" data-i18n="sp1_desc"></div><span class="menu-item-tag" data-i18n="tag_classic"></span></div><div class="menu-item-price">55 Kč</div></div>
+      <div class="menu-item reveal"><div class="menu-item-info"><div class="menu-item-name" data-i18n="sp2_name"></div><div class="menu-item-desc" data-i18n="sp2_desc"></div><span class="menu-item-tag" data-i18n="tag_veg"></span></div><div class="menu-item-price">65 Kč</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- INFO BAR -->
+<div id="info">
+  <div class="info-item">
+    <div class="info-label" data-i18n="info_hours_label"></div>
+    <div class="info-value" data-i18n="info_hours"></div>
+  </div>
+  <div class="info-item">
+    <div class="info-label" data-i18n="info_weekend_label"></div>
+    <div class="info-value" data-i18n="info_weekend"></div>
+  </div>
+  <div class="info-item">
+    <div class="info-label" data-i18n="info_phone_label"></div>
+    <div class="info-value"><a href="tel:+420723969414">+420 723 969 414</a></div>
+  </div>
+  <div class="info-item">
+    <div class="info-label" data-i18n="info_addr_label"></div>
+    <div class="info-value" data-i18n="info_addr"></div>
+  </div>
+</div>
+
+<!-- MAP / LOCATION -->
+<section id="location" style="padding:0;">
+  <div class="location-header reveal">
+    <p class="section-label" data-i18n="loc_label"></p>
+    <h2 class="section-title" style="margin-bottom:0;" data-i18n="loc_title"></h2>
+  </div>
+  <div id="map-container">
+    <iframe
+      src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2567.7!2d12.8828!3d50.2296!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x47a099ba47a5a6df%3A0x51135a73faa0b4ec!2sSushiToGo%20KV!5e0!3m2!1scs!2scz!4v1714000000000!5m2!1scs!2scz"
+      allowfullscreen="" loading="lazy"
+      referrerpolicy="no-referrer-when-downgrade"
+      title="SushiToGo KV na mapě">
+    </iframe>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div>
+    <div class="footer-logo">Sushi<span>ToGo</span> KV</div>
+    <div class="footer-copy">© 2025 SushiToGo KV · Dr. Davida Bechera 903/19, Karlovy Vary</div>
+  </div>
+  <div class="footer-social">
+    <a href="https://www.facebook.com/p/Sushi-To-Go-100063719023913/" target="_blank" rel="noopener">Facebook</a>
+    <a href="tel:+420723969414">+420 723 969 414</a>
+  </div>
+</footer>
+
+<script>
+// ─── TRANSLATIONS ────────────────────────────────────────────────
+const i18n = {
+  cs: {
+    hero_sub: "Karlovy Vary · Čerstvé sushi každý den",
+    hero_title1: "Sushi",
+    hero_title2: "To Go",
+    hero_desc: "Autentické japonské sushi připravené z nejčerstvějších ingrediencí. Vyzvedněte si nebo nechte doručit — chuť Japonska přímo do vašich rukou.",
+    hero_cta1: "Prohlédnout menu",
+    hero_cta2: "Najít nás",
+    scroll_hint: "Scrollovat",
+    about_label: "O nás",
+    about_title: "Bistro,\nkteré miluje sushi",
+    about_p1: "SushiToGo KV je moderní sushi bistro v srdci Karlových Varů. Nejsme klasická restaurace — zaměřujeme se na kvalitu s sebou a rozvoz, takže si japonskou kuchyni vychutnáte kdekoli.",
+    about_p2: "Vše připravujeme denně ze čerstvých surovin. Naše rolky, sashimi a nigiri splní i ty nejnáročnější chutě.",
+    stat1: "Sushi v Karlových Varech",
+    stat2: "Kč — nejnižší cena",
+    stat3: "Pobočky",
+    stat4: "Hodnocení zákazníků",
+    adv_label: "Proč my",
+    adv_title: "Naše výhody",
+    adv1_title: "Čerstvé suroviny",
+    adv1_text: "Každý den dodávky čerstvých ryb a mořských plodů. Žádné zmrazené ingredience.",
+    adv2_title: "Rychlá příprava",
+    adv2_text: "Vaše objednávka hotová za 15–20 minut. Rychlost bez kompromisů v kvalitě.",
+    adv3_title: "Skvělé rolky",
+    adv3_text: "Klasické i autorské rolky připravené s japonskou precizností a láskou.",
+    adv4_title: "Rozvoz i vyzvednutí",
+    adv4_text: "Doručíme vám sushi domů nebo do práce. Nebo si vyzvedněte sami — rychle a jednoduše.",
+    adv5_title: "Příznivé ceny",
+    adv5_text: "Kvalitní sushi nemusí být drahé. Od 55 Kč za porci — dostupné pro každého.",
+    adv6_title: "Přírodní ingredience",
+    adv6_text: "Bez umělých přísad, bez konzervantů. Čisté chutě a zdravé jídlo.",
+    srv_label: "Služby",
+    srv_title: "Co nabízíme",
+    srv1_title: "Sushi s sebou",
+    srv1_text: "Zastavte se, vyberte si z čerstvého menu a vezměte si sushi sebou. Rychle, chutně, bez čekání.",
+    srv2_title: "Rozvoz domů",
+    srv2_text: "Objednejte přes Foodoru nebo telefonicky. Dovezeme přímo k vašim dveřím.",
+    srv3_title: "Firemní objednávky",
+    srv3_text: "Sushi pro celý tým? Připravíme větší objednávky pro firemní akce a meetingy.",
+    srv4_title: "Sezonní speciality",
+    srv4_text: "Každý měsíc nové autorské rolky a sezonní ingredience pro nové zážitky.",
+    menu_label: "Jídelní lístek",
+    menu_title: "Naše menu",
+    cat_rolls: "Rolky",
+    cat_sashimi: "Sashimi",
+    cat_nigiri: "Nigiri",
+    cat_sets: "Sety",
+    cat_soup: "Polévky",
+    r1_name: "California Roll", r1_desc: "Krab, avokádo, okurka, sezam", tag_classic: "Klasika",
+    r2_name: "Spicy Tuna Roll", r2_desc: "Tuňák, chilli mayo, nori", tag_spicy: "Pikantní",
+    r3_name: "Dragon Roll", r3_desc: "Krevety tempura, avokádo, unagi omáčka", tag_bestseller: "Bestseller",
+    r4_name: "Rainbow Roll", r4_desc: "Losos, tuňák, avokádo, okurka", tag_premium: "Premium",
+    r5_name: "Vegetarian Roll", r5_desc: "Okurka, avokádo, mango, sezam", tag_veg: "Vegetariánské",
+    r6_name: "Philadelphia Roll", r6_desc: "Losos, cream cheese, okurka",
+    s1_name: "Losos Sashimi (5 ks)", s1_desc: "Čerstvý atlantický losos, wasabi, zázvor",
+    s2_name: "Tuňák Sashimi (5 ks)", s2_desc: "Prémiový tuňák, sójová omáčka",
+    s3_name: "Mix Sashimi (8 ks)", s3_desc: "Výběr čerstvých ryb dle dnešní nabídky",
+    n1_name: "Losos Nigiri (2 ks)", n1_desc: "Čerstvý losos na rýžovém polštářku",
+    n2_name: "Tuňák Nigiri (2 ks)", n2_desc: "Tuňák na rýžovém polštářku, wasabi",
+    n3_name: "Krevety Nigiri (2 ks)", n3_desc: "Krevety, rýže, sójová omáčka",
+    st1_name: "Set Medium (12 ks)", st1_desc: "Výběr 12 kousků — rolky + nigiri",
+    st2_name: "Set Large (20 ks)", st2_desc: "20 kousků prémiových rolků a sashimi",
+    st3_name: "Set Vegetarian (10 ks)", st3_desc: "10 kousků vegetariánských rolek",
+    sp1_name: "Miso polévka", sp1_desc: "Tradiční japonská miso polévka s tofu a nori",
+    sp2_name: "Tofu polévka", sp2_desc: "Vývarová polévka s tofu a zeleninou",
+    info_hours_label: "Pondělí–Pátek",
+    info_hours: "10:00 – 21:00",
+    info_weekend_label: "Sobota–Neděle",
+    info_weekend: "11:00 – 21:00",
+    info_phone_label: "Telefon",
+    info_addr_label: "Adresa",
+    info_addr: "Dr. Davida Bechera 903/19",
+    loc_label: "Kde nás najdete",
+    loc_title: "Karlovy Vary",
+    about: "O nás", adv: "Výhody", srv: "Služby", menu: "Menu", loc: "Kontakt",
+  },
+  en: {
+    hero_sub: "Karlovy Vary · Fresh sushi every day",
+    hero_title1: "Sushi",
+    hero_title2: "To Go",
+    hero_desc: "Authentic Japanese sushi made from the freshest ingredients. Pick up or get it delivered — the taste of Japan right in your hands.",
+    hero_cta1: "View menu",
+    hero_cta2: "Find us",
+    scroll_hint: "Scroll",
+    about_label: "About",
+    about_title: "A bistro\nthat loves sushi",
+    about_p1: "SushiToGo KV is a modern sushi bistro in the heart of Karlovy Vary. We're not a classic restaurant — we focus on quality takeaway and delivery, so you can enjoy Japanese cuisine anywhere.",
+    about_p2: "Everything is prepared daily from fresh ingredients. Our rolls, sashimi and nigiri satisfy even the most demanding tastes.",
+    stat1: "Sushi spot in Karlovy Vary",
+    stat2: "CZK — starting price",
+    stat3: "Locations",
+    stat4: "Customer rating",
+    adv_label: "Why us",
+    adv_title: "Our advantages",
+    adv1_title: "Fresh ingredients",
+    adv1_text: "Daily deliveries of fresh fish and seafood. No frozen ingredients.",
+    adv2_title: "Fast preparation",
+    adv2_text: "Your order ready in 15–20 minutes. Speed without compromising quality.",
+    adv3_title: "Amazing rolls",
+    adv3_text: "Classic and signature rolls prepared with Japanese precision and passion.",
+    adv4_title: "Delivery & pickup",
+    adv4_text: "We deliver sushi to your home or office. Or pick it up yourself — fast and simple.",
+    adv5_title: "Affordable prices",
+    adv5_text: "Quality sushi doesn't have to be expensive. From 55 CZK per serving.",
+    adv6_title: "Natural ingredients",
+    adv6_text: "No artificial additives, no preservatives. Clean flavors and healthy food.",
+    srv_label: "Services",
+    srv_title: "What we offer",
+    srv1_title: "Sushi to go",
+    srv1_text: "Stop by, choose from the fresh menu and take your sushi with you. Fast, tasty, no waiting.",
+    srv2_title: "Home delivery",
+    srv2_text: "Order via Foodora or by phone. We deliver straight to your door.",
+    srv3_title: "Corporate orders",
+    srv3_text: "Sushi for the whole team? We prepare larger orders for corporate events and meetings.",
+    srv4_title: "Seasonal specials",
+    srv4_text: "New signature rolls and seasonal ingredients every month for new experiences.",
+    menu_label: "Menu",
+    menu_title: "Our menu",
+    cat_rolls: "Rolls",
+    cat_sashimi: "Sashimi",
+    cat_nigiri: "Nigiri",
+    cat_sets: "Sets",
+    cat_soup: "Soups",
+    r1_name: "California Roll", r1_desc: "Crab, avocado, cucumber, sesame", tag_classic: "Classic",
+    r2_name: "Spicy Tuna Roll", r2_desc: "Tuna, chilli mayo, nori", tag_spicy: "Spicy",
+    r3_name: "Dragon Roll", r3_desc: "Tempura shrimp, avocado, unagi sauce", tag_bestseller: "Bestseller",
+    r4_name: "Rainbow Roll", r4_desc: "Salmon, tuna, avocado, cucumber", tag_premium: "Premium",
+    r5_name: "Vegetarian Roll", r5_desc: "Cucumber, avocado, mango, sesame", tag_veg: "Vegetarian",
+    r6_name: "Philadelphia Roll", r6_desc: "Salmon, cream cheese, cucumber",
+    s1_name: "Salmon Sashimi (5 pcs)", s1_desc: "Fresh Atlantic salmon, wasabi, ginger",
+    s2_name: "Tuna Sashimi (5 pcs)", s2_desc: "Premium tuna, soy sauce",
+    s3_name: "Mix Sashimi (8 pcs)", s3_desc: "Selection of fresh fish of the day",
+    n1_name: "Salmon Nigiri (2 pcs)", n1_desc: "Fresh salmon on a rice pillow",
+    n2_name: "Tuna Nigiri (2 pcs)", n2_desc: "Tuna on a rice pillow, wasabi",
+    n3_name: "Shrimp Nigiri (2 pcs)", n3_desc: "Shrimp, rice, soy sauce",
+    st1_name: "Set Medium (12 pcs)", st1_desc: "Selection of 12 pieces — rolls + nigiri",
+    st2_name: "Set Large (20 pcs)", st2_desc: "20 pieces of premium rolls and sashimi",
+    st3_name: "Set Vegetarian (10 pcs)", st3_desc: "10 pieces of vegetarian rolls",
+    sp1_name: "Miso soup", sp1_desc: "Traditional Japanese miso soup with tofu and nori",
+    sp2_name: "Tofu soup", sp2_desc: "Broth soup with tofu and vegetables",
+    info_hours_label: "Monday–Friday",
+    info_hours: "10:00 – 21:00",
+    info_weekend_label: "Saturday–Sunday",
+    info_weekend: "11:00 – 21:00",
+    info_phone_label: "Phone",
+    info_addr_label: "Address",
+    info_addr: "Dr. Davida Bechera 903/19",
+    loc_label: "Where to find us",
+    loc_title: "Karlovy Vary",
+    about: "About", adv: "Advantages", srv: "Services", menu: "Menu", loc: "Contact",
+  },
+  de: {
+    hero_sub: "Karlovy Vary · Frisches Sushi jeden Tag",
+    hero_title1: "Sushi",
+    hero_title2: "To Go",
+    hero_desc: "Authentisches japanisches Sushi aus den frischesten Zutaten. Abholen oder liefern lassen — der Geschmack Japans in Ihren Händen.",
+    hero_cta1: "Menü ansehen",
+    hero_cta2: "Uns finden",
+    scroll_hint: "Scrollen",
+    about_label: "Über uns",
+    about_title: "Ein Bistro,\ndas Sushi liebt",
+    about_p1: "SushiToGo KV ist ein modernes Sushi-Bistro im Herzen von Karlsbad. Wir sind kein klassisches Restaurant — wir konzentrieren uns auf Qualität zum Mitnehmen und Lieferung.",
+    about_p2: "Alles wird täglich aus frischen Zutaten zubereitet. Unsere Rollen, Sashimi und Nigiri befriedigen auch die anspruchsvollsten Geschmäcker.",
+    stat1: "Sushi in Karlsbad",
+    stat2: "CZK — Startpreis",
+    stat3: "Standorte",
+    stat4: "Kundenbewertung",
+    adv_label: "Warum wir",
+    adv_title: "Unsere Vorteile",
+    adv1_title: "Frische Zutaten",
+    adv1_text: "Tägliche Lieferungen von frischem Fisch und Meeresfrüchten. Keine gefrorenen Zutaten.",
+    adv2_title: "Schnelle Zubereitung",
+    adv2_text: "Ihre Bestellung fertig in 15–20 Minuten. Schnelligkeit ohne Qualitätsverlust.",
+    adv3_title: "Tolle Rollen",
+    adv3_text: "Klassische und Signature-Rollen, zubereitet mit japanischer Präzision und Leidenschaft.",
+    adv4_title: "Lieferung & Abholung",
+    adv4_text: "Wir liefern Sushi nach Hause oder ins Büro. Oder holen Sie es selbst ab — schnell und einfach.",
+    adv5_title: "Günstige Preise",
+    adv5_text: "Qualitätssushi muss nicht teuer sein. Ab 55 CZK pro Portion — für jeden erschwinglich.",
+    adv6_title: "Natürliche Zutaten",
+    adv6_text: "Keine künstlichen Zusätze, keine Konservierungsstoffe. Reiner Geschmack und gesundes Essen.",
+    srv_label: "Leistungen",
+    srv_title: "Was wir anbieten",
+    srv1_title: "Sushi zum Mitnehmen",
+    srv1_text: "Kommen Sie vorbei, wählen Sie aus dem frischen Menü und nehmen Sie Ihr Sushi mit. Schnell, lecker, ohne Warten.",
+    srv2_title: "Lieferung nach Hause",
+    srv2_text: "Bestellen Sie über Foodora oder telefonisch. Wir liefern direkt an Ihre Tür.",
+    srv3_title: "Firmenbestellungen",
+    srv3_text: "Sushi für das ganze Team? Wir bereiten größere Bestellungen für Firmenevents vor.",
+    srv4_title: "Saisonale Spezialitäten",
+    srv4_text: "Jeden Monat neue Signature-Rollen und saisonale Zutaten für neue Erlebnisse.",
+    menu_label: "Speisekarte",
+    menu_title: "Unser Menü",
+    cat_rolls: "Rollen",
+    cat_sashimi: "Sashimi",
+    cat_nigiri: "Nigiri",
+    cat_sets: "Sets",
+    cat_soup: "Suppen",
+    r1_name: "California Roll", r1_desc: "Krabbe, Avocado, Gurke, Sesam", tag_classic: "Klassiker",
+    r2_name: "Spicy Tuna Roll", r2_desc: "Thunfisch, Chili-Mayo, Nori", tag_spicy: "Scharf",
+    r3_name: "Dragon Roll", r3_desc: "Tempura-Garnelen, Avocado, Unagi-Sauce", tag_bestseller: "Bestseller",
+    r4_name: "Rainbow Roll", r4_desc: "Lachs, Thunfisch, Avocado, Gurke", tag_premium: "Premium",
+    r5_name: "Vegetarische Rolle", r5_desc: "Gurke, Avocado, Mango, Sesam", tag_veg: "Vegetarisch",
+    r6_name: "Philadelphia Roll", r6_desc: "Lachs, Frischkäse, Gurke",
+    s1_name: "Lachs-Sashimi (5 St.)", s1_desc: "Frischer Atlantiklachs, Wasabi, Ingwer",
+    s2_name: "Thunfisch-Sashimi (5 St.)", s2_desc: "Premium-Thunfisch, Sojasoße",
+    s3_name: "Mix-Sashimi (8 St.)", s3_desc: "Auswahl frischer Fische des Tages",
+    n1_name: "Lachs-Nigiri (2 St.)", n1_desc: "Frischer Lachs auf Reiskissen",
+    n2_name: "Thunfisch-Nigiri (2 St.)", n2_desc: "Thunfisch auf Reiskissen, Wasabi",
+    n3_name: "Garnelen-Nigiri (2 St.)", n3_desc: "Garnelen, Reis, Sojasoße",
+    st1_name: "Set Medium (12 St.)", st1_desc: "Auswahl 12 Stück — Rollen + Nigiri",
+    st2_name: "Set Large (20 St.)", st2_desc: "20 Stück Premium-Rollen und Sashimi",
+    st3_name: "Set Vegetarisch (10 St.)", st3_desc: "10 Stück vegetarische Rollen",
+    sp1_name: "Miso-Suppe", sp1_desc: "Traditionelle japanische Miso-Suppe mit Tofu und Nori",
+    sp2_name: "Tofu-Suppe", sp2_desc: "Brühe-Suppe mit Tofu und Gemüse",
+    info_hours_label: "Montag–Freitag",
+    info_hours: "10:00 – 21:00",
+    info_weekend_label: "Samstag–Sonntag",
+    info_weekend: "11:00 – 21:00",
+    info_phone_label: "Telefon",
+    info_addr_label: "Adresse",
+    info_addr: "Dr. Davida Bechera 903/19",
+    loc_label: "Wo Sie uns finden",
+    loc_title: "Karlsbad",
+    about: "Über uns", adv: "Vorteile", srv: "Leistungen", menu: "Menü", loc: "Kontakt",
+  },
+  ru: {
+    hero_sub: "Карловы Вары · Свежие суши каждый день",
+    hero_title1: "Суши",
+    hero_title2: "с собой",
+    hero_desc: "Аутентичные японские суши из свежайших ингредиентов. Заберите сами или закажите доставку — вкус Японии прямо в ваших руках.",
+    hero_cta1: "Посмотреть меню",
+    hero_cta2: "Найти нас",
+    scroll_hint: "Прокрутить",
+    about_label: "О нас",
+    about_title: "Бистро,\nкоторое любит суши",
+    about_p1: "SushiToGo KV — современное суши-бистро в сердце Карловых Вар. Мы не классический ресторан — мы специализируемся на качестве еды с собой и доставке.",
+    about_p2: "Всё готовится ежедневно из свежих продуктов. Наши роллы, сашими и нигири удовлетворят самые взыскательные вкусы.",
+    stat1: "Суши в Карловых Варах",
+    stat2: "Крон — минимальная цена",
+    stat3: "Точки",
+    stat4: "Оценка клиентов",
+    adv_label: "Почему мы",
+    adv_title: "Наши преимущества",
+    adv1_title: "Свежие ингредиенты",
+    adv1_text: "Ежедневные поставки свежей рыбы и морепродуктов. Никакой заморозки.",
+    adv2_title: "Быстрое приготовление",
+    adv2_text: "Ваш заказ готов за 15–20 минут. Скорость без ущерба для качества.",
+    adv3_title: "Отличные роллы",
+    adv3_text: "Классические и авторские роллы, приготовленные с японской точностью и любовью.",
+    adv4_title: "Доставка и самовывоз",
+    adv4_text: "Доставим суши домой или в офис. Или заберите сами — быстро и просто.",
+    adv5_title: "Доступные цены",
+    adv5_text: "Качественные суши не обязаны быть дорогими. От 55 крон за порцию.",
+    adv6_title: "Натуральные ингредиенты",
+    adv6_text: "Без искусственных добавок и консервантов. Чистый вкус и здоровая еда.",
+    srv_label: "Услуги",
+    srv_title: "Что мы предлагаем",
+    srv1_title: "Суши с собой",
+    srv1_text: "Зайдите, выберите из свежего меню и возьмите суши с собой. Быстро, вкусно, без ожидания.",
+    srv2_title: "Доставка домой",
+    srv2_text: "Заказывайте через Foodora или по телефону. Доставим прямо к вашей двери.",
+    srv3_title: "Корпоративные заказы",
+    srv3_text: "Суши для всей команды? Готовим большие заказы для корпоративных мероприятий.",
+    srv4_title: "Сезонные специалитеты",
+    srv4_text: "Каждый месяц новые авторские роллы и сезонные ингредиенты для новых впечатлений.",
+    menu_label: "Меню",
+    menu_title: "Наше меню",
+    cat_rolls: "Роллы",
+    cat_sashimi: "Сашими",
+    cat_nigiri: "Нигири",
+    cat_sets: "Сеты",
+    cat_soup: "Супы",
+    r1_name: "Калифорния", r1_desc: "Краб, авокадо, огурец, кунжут", tag_classic: "Классика",
+    r2_name: "Острый тунец", r2_desc: "Тунец, чили-майо, нори", tag_spicy: "Острый",
+    r3_name: "Дракон", r3_desc: "Темпура из креветок, авокадо, соус унаги", tag_bestseller: "Хит продаж",
+    r4_name: "Радуга", r4_desc: "Лосось, тунец, авокадо, огурец", tag_premium: "Премиум",
+    r5_name: "Вегетарианский", r5_desc: "Огурец, авокадо, манго, кунжут", tag_veg: "Вегетарианское",
+    r6_name: "Филадельфия", r6_desc: "Лосось, сливочный сыр, огурец",
+    s1_name: "Сашими лосось (5 шт.)", s1_desc: "Свежий атлантический лосось, васаби, имбирь",
+    s2_name: "Сашими тунец (5 шт.)", s2_desc: "Премиальный тунец, соевый соус",
+    s3_name: "Сашими микс (8 шт.)", s3_desc: "Выбор свежей рыбы сегодняшнего дня",
+    n1_name: "Нигири лосось (2 шт.)", n1_desc: "Свежий лосось на рисовой подушке",
+    n2_name: "Нигири тунец (2 шт.)", n2_desc: "Тунец на рисовой подушке, васаби",
+    n3_name: "Нигири креветки (2 шт.)", n3_desc: "Креветки, рис, соевый соус",
+    st1_name: "Сет Медиум (12 шт.)", st1_desc: "Подборка 12 кусочков — роллы + нигири",
+    st2_name: "Сет Ларж (20 шт.)", st2_desc: "20 кусочков премиальных роллов и сашими",
+    st3_name: "Вегетарианский сет (10 шт.)", st3_desc: "10 кусочков вегетарианских роллов",
+    sp1_name: "Суп мисо", sp1_desc: "Традиционный японский суп мисо с тофу и нори",
+    sp2_name: "Суп тофу", sp2_desc: "Бульон с тофу и овощами",
+    info_hours_label: "Понедельник–Пятница",
+    info_hours: "10:00 – 21:00",
+    info_weekend_label: "Суббота–Воскресенье",
+    info_weekend: "11:00 – 21:00",
+    info_phone_label: "Телефон",
+    info_addr_label: "Адрес",
+    info_addr: "Dr. Davida Bechera 903/19",
+    loc_label: "Как нас найти",
+    loc_title: "Карловы Вары",
+    about: "О нас", adv: "Преимущества", srv: "Услуги", menu: "Меню", loc: "Контакт",
+  }
+};
+
+let currentLang = 'cs';
+
+function setLang(lang) {
+  currentLang = lang;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.lang-btn[onclick="setLang('${lang}')"]`).classList.add('active');
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (i18n[lang] && i18n[lang][key] !== undefined) {
+      el.textContent = i18n[lang][key];
+    }
+  });
+  document.querySelectorAll('[data-nav]').forEach(el => {
+    const key = el.getAttribute('data-nav');
+    if (i18n[lang] && i18n[lang][key] !== undefined) {
+      el.textContent = i18n[lang][key];
+    }
+  });
+  document.documentElement.lang = lang;
+}
+
+// ─── LOADER ─────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  setLang('cs');
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hide');
+  }, 2600);
+});
+
+// ─── CURSOR ─────────────────────────────────────────────────────
+const cursor = document.getElementById('cursor');
+const cursorRing = document.getElementById('cursorRing');
+let mouseX = 0, mouseY = 0, ringX = 0, ringY = 0;
+document.addEventListener('mousemove', e => {
+  mouseX = e.clientX; mouseY = e.clientY;
+  cursor.style.transform = `translate(${mouseX - 6}px, ${mouseY - 6}px)`;
+});
+function animateRing() {
+  ringX += (mouseX - ringX) * .12;
+  ringY += (mouseY - ringY) * .12;
+  cursorRing.style.transform = `translate(${ringX - 18}px, ${ringY - 18}px)`;
+  requestAnimationFrame(animateRing);
+}
+animateRing();
+document.querySelectorAll('a, button, .adv-card, .service-card, .menu-item').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.transform += ' scale(2)';
+    cursorRing.style.width = '56px';
+    cursorRing.style.height = '56px';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.transform = cursor.style.transform.replace(' scale(2)', '');
+    cursorRing.style.width = '36px';
+    cursorRing.style.height = '36px';
+  });
+});
+
+// ─── NAVBAR SCROLL ──────────────────────────────────────────────
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 50);
+});
+
+// ─── REVEAL ON SCROLL ───────────────────────────────────────────
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: .1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ─── MENU TABS ──────────────────────────────────────────────────
+function showCategory(id) {
+  document.querySelectorAll('.menu-category').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.menu-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('cat-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ─── MOBILE MENU ────────────────────────────────────────────────
+function openMobileMenu() { document.getElementById('mobileMenu').classList.add('open'); }
+function closeMobileMenu() { document.getElementById('mobileMenu').classList.remove('open'); }
+</script>
+</body>
+</html>
